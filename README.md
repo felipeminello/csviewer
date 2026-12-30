@@ -57,6 +57,8 @@ precisa de um build number novo (sem `--build-number`, vale o do `pubspec.yaml`)
 - **Várias janelas**: cada arquivo aberto pelo Finder ganha uma janela própria, com seus
   filtros e ordenação, para ver dois arquivos lado a lado. Só uma janela ainda vazia é
   reaproveitada. *Abrir* (⌘O) e arrastar para a janela trocam o arquivo daquela janela.
+- No Windows, associe os `.csv` ao app uma vez (botão direito → *Abrir com* → *Escolher outro
+  aplicativo* → `csviewer.exe` → *Sempre*); a partir daí cada duplo clique abre uma janela.
 - Delimitador (`,` `;` tab `|`) e codificação (UTF-8 com/sem BOM, UTF-16, Latin-1) são
   detectados automaticamente; o botão *Leitura* permite forçar outra opção e dizer se a
   primeira linha é cabeçalho.

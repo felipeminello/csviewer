@@ -3,23 +3,30 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'src/services/launch_files.dart';
 import 'src/services/window_channel.dart';
 import 'src/services/window_menu_delegate.dart';
 import 'src/state/app_controller.dart';
 import 'src/ui/home_page.dart';
 import 'src/ui/theme.dart';
 
-void main() {
+void main(List<String> args) {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   final menus = WindowMenuDelegate();
   if (Platform.isMacOS) binding.platformMenuDelegate = menus;
-  runApp(CsViewerApp(menus: menus));
+  // On macOS files come through the window channel instead.
+  final files = Platform.isMacOS ? const <String>[] : launchFiles(args);
+  openInNewWindows(files.skip(1));
+  runApp(CsViewerApp(menus: menus, initialFile: files.firstOrNull));
 }
 
 class CsViewerApp extends StatefulWidget {
-  const CsViewerApp({super.key, required this.menus});
+  const CsViewerApp({super.key, required this.menus, this.initialFile});
 
   final WindowMenuDelegate menus;
+
+  /// File from the command line, opened as soon as the window is up.
+  final String? initialFile;
 
   @override
   State<CsViewerApp> createState() => _CsViewerAppState();
@@ -41,7 +48,7 @@ class _CsViewerAppState extends State<CsViewerApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final start = await WindowChannel.ready();
       widget.menus.active = start.active;
-      final file = start.file;
+      final file = start.file ?? widget.initialFile;
       if (file != null) _controller.openPath(file);
     });
   }

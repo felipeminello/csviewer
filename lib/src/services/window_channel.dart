@@ -49,7 +49,7 @@ class WindowChannel {
 
   /// Tells the window which file it shows (null for none).
   static Future<void> reportDocument(String? path) async {
-    if (!Platform.isMacOS || path == _reportedPath) return;
+    if (!(Platform.isMacOS || Platform.isWindows) || path == _reportedPath) return;
     _reportedPath = path;
     try {
       await _channel.invokeMethod<void>('documentChanged', path);
