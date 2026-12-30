@@ -28,6 +28,8 @@ class AppController extends ChangeNotifier {
   double _busyProgress = 0;
   int _viewGeneration = 0;
   int _loadGeneration = 0;
+  String? _openingPath;
+  final Set<Future<void>> _loads = <Future<void>>{};
   Timer? _viewDebounce;
 
   final List<FilterRule> _filters = <FilterRule>[];
@@ -60,6 +62,9 @@ class AppController extends ChangeNotifier {
   int get columnCount => columns.length;
   String get fileName => _source?.fileName ?? '';
   String? get filePath => _source?.filePath;
+
+  /// The file on screen or, while one is being opened, that one.
+  String? get documentPath => _openingPath ?? filePath;
   String get delimiter => _source?.delimiter ?? ',';
   String get encodingName => _source?.encodingName ?? '';
   int get fileSizeBytes => _source?.fileSizeBytes ?? 0;
@@ -122,9 +127,13 @@ class AppController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- loading
 
-  Future<void> openPath(String path, {LoadOptions? options, int sortLimit = kMaxSortableRows}) async {
+  Future<void> openPath(String path, {LoadOptions? options, int sortLimit = kMaxSortableRows}) =>
+      _trackLoad(_openPath(path, options, sortLimit));
+
+  Future<void> _openPath(String path, LoadOptions? options, int sortLimit) async {
     final opts = options ?? const LoadOptions();
     final generation = ++_loadGeneration;
+    _openingPath = path;
     _loading = true;
     _error = null;
     _notice = null;
@@ -136,6 +145,7 @@ class AppController extends ChangeNotifier {
     } catch (e) {
       if (generation != _loadGeneration) return;
       _error = 'Não foi possível abrir o arquivo: $e';
+      _openingPath = null;
       _loading = false;
       notifyListeners();
     }
@@ -143,7 +153,9 @@ class AppController extends ChangeNotifier {
 
   /// Re-reads the current file with different delimiter / encoding / header /
   /// mode settings, keeping filters and sorting when the columns still match.
-  Future<void> reload(LoadOptions options) async {
+  Future<void> reload(LoadOptions options) => _trackLoad(_reload(options));
+
+  Future<void> _reload(LoadOptions options) async {
     final path = _source?.filePath;
     if (path == null) return;
     final previousNames = columns.map((c) => c.name).toList();
@@ -179,10 +191,24 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> _trackLoad(Future<void> load) {
+    _loads.add(load);
+    return load.whenComplete(() => _loads.remove(load));
+  }
+
+  /// Closes the document and waits for loads in progress to let go of their
+  /// file. After this the engine can be shut down without leaving a reader
+  /// isolate behind.
+  Future<void> shutDown() async {
+    closeDocument();
+    await Future.wait(_loads.toList());
+  }
+
   void _adopt(CsvSource source, LoadOptions options) {
     _source?.removeListener(_onSourceChanged);
     _source?.dispose();
     _source = source;
+    _openingPath = null;
     source.addListener(_onSourceChanged);
     _options = options.copyWith(delimiter: source.delimiter, hasHeaderRow: source.hasHeaderRow);
     _filters.clear();
@@ -218,6 +244,7 @@ class AppController extends ChangeNotifier {
     _source?.removeListener(_onSourceChanged);
     _source?.dispose();
     _source = null;
+    _openingPath = null;
     _options = const LoadOptions();
     _loading = false;
     _error = null;

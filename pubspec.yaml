@@ -2,15 +2,15 @@ name: csviewer
 description: "CSViewer for macOS — open, sort and filter CSV files."
 publish_to: 'none'
 
-version: 1.0.0
+version: 1.0.1+1
 
 environment:
-  sdk: ^3.13.2
+  sdk: ^3.14.4
 
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   file_selector: ^1.1.0
   desktop_drop: ^0.8.4
 

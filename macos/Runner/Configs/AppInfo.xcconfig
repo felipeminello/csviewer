@@ -9,6 +9,8 @@ PRODUCT_NAME = CSViewer
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = br.dev.minello.csviewer
+// Debug usa um identificador próprio para o macOS não confundi-lo com o Release ao abrir arquivos.
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = br.dev.minello.csviewer.debug
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 br.dev.minello. All rights reserved.

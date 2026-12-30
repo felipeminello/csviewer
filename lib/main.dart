@@ -3,18 +3,23 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'src/services/open_file_channel.dart';
+import 'src/services/window_channel.dart';
+import 'src/services/window_menu_delegate.dart';
 import 'src/state/app_controller.dart';
 import 'src/ui/home_page.dart';
 import 'src/ui/theme.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const CsViewerApp());
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  final menus = WindowMenuDelegate();
+  if (Platform.isMacOS) binding.platformMenuDelegate = menus;
+  runApp(CsViewerApp(menus: menus));
 }
 
 class CsViewerApp extends StatefulWidget {
-  const CsViewerApp({super.key});
+  const CsViewerApp({super.key, required this.menus});
+
+  final WindowMenuDelegate menus;
 
   @override
   State<CsViewerApp> createState() => _CsViewerAppState();
@@ -27,15 +32,27 @@ class _CsViewerAppState extends State<CsViewerApp> {
   @override
   void initState() {
     super.initState();
-    OpenFileChannel.listen(_controller.openPath);
+    WindowChannel.listen(
+      onOpen: _controller.openPath,
+      onActive: (active) => widget.menus.active = active,
+      onClosed: _controller.shutDown,
+    );
+    _controller.addListener(_reportDocument);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final pending = await OpenFileChannel.consumePending();
-      if (pending.isNotEmpty) _controller.openPath(pending.first);
+      final start = await WindowChannel.ready();
+      widget.menus.active = start.active;
+      final file = start.file;
+      if (file != null) _controller.openPath(file);
     });
   }
 
+  /// The native side names the window after the file, and only sends a file
+  /// from Finder to a window that has none.
+  void _reportDocument() => WindowChannel.reportDocument(_controller.documentPath);
+
   @override
   void dispose() {
+    _controller.removeListener(_reportDocument);
     _controller.dispose();
     super.dispose();
   }

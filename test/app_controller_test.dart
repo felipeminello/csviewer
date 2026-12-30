@@ -225,6 +225,20 @@ void main() {
         expect(controller.columnCount, 1);
       });
 
+      test('encerrar no meio de uma abertura espera ela soltar o arquivo', () async {
+        var finished = false;
+        final path = controller.filePath!;
+        controller
+            .openPath(path, options: LoadOptions(mode: mode))
+            .whenComplete(() => finished = true);
+        expect(controller.documentPath, path);
+
+        await controller.shutDown();
+        expect(finished, isTrue);
+        expect(controller.hasDocument, isFalse);
+        expect(controller.documentPath, isNull);
+      });
+
       test('fechar o arquivo volta ao estado de quando o app abre', () async {
         controller.addFilter(FilterRule(column: 1, op: FilterOp.equals, value: 'Recife'));
         controller.toggleSort(2);
